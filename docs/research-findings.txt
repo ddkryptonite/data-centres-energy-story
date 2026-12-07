@@ -1,0 +1,81 @@
+DATA CENTRES: EFFICIENCY IMPROVES, BUT DEMAND STILL MORE THAN DOUBLES
+Analysis date: 7 December 2026
+Source: Supabase public."Energy", IEA Energy and AI 2025 annex.
+
+1. SCALE OUTPACES EFFICIENCY
+World facility electricity consumption rises from an estimated 416 TWh in 2024
+to 946 TWh in the 2030 Base scenario: +530 TWh (+127.4%), or 14.7% annualised.
+Historical estimate for 2020: 269 TWh. Future scenarios are not observed outcomes.
+Source: World Data!D24, F24, H24.
+
+2. MOST OF THE INCREASE IS IN TWO REGIONS
+North America: 187 -> 434 TWh (+247 TWh), 46.6% of the world increase.
+Asia Pacific: 150 -> 378 TWh (+228 TWh), 43.0% of the world increase.
+Combined: +475 TWh, 89.6% of the world increase.
+Europe: 68 -> 113 TWh (+45 TWh), 8.5% of the world increase.
+Africa: 1.4 -> 2.9 TWh (+107.1%), a large rate on a small baseline.
+Source: Regional Data!E58/G58, E64/G64, E61/G61, E62/G62.
+Countries (United States and China) are nested in regions and excluded from
+these regional sums. Regional projections are available only for Base 2030;
+do not apply the other global scenarios to regions as though the source did so.
+
+3. BETTER EFFICIENCY DOES NOT MEAN LESS TOTAL OVERHEAD
+Published PUE improves from 1.41 to 1.29 (2024 -> 2030 Base).
+IT consumption grows from 295 to 733 TWh. Facility minus IT consumption,
+covering non-IT overhead, rises from 121 to 213 TWh (+76.0%). This is not
+a direct measure of cooling alone. PUE is total facility energy / IT energy.
+Source: World Data!F14/H14, F24/H24, F28/H28.
+
+An illustrative arithmetic decomposition holds the 2024 facility/IT consumption
+ratio constant at 2030 IT demand: 733 * (416 / 295) = 1,033.7 TWh.
+Compared with 946 TWh, the lower ratio offsets 87.7 TWh in this calculation.
+Scale-first decomposition: 416 + 617.7 - 87.7 = 946 TWh.
+This is a derived counterfactual, not a causal estimate or published IEA savings
+figure. It uses consumption-implied ratios to avoid rounded-PUE discrepancies;
+the allocation of the interaction depends on the decomposition order.
+
+4. EVERY PUBLISHED 2030 SCENARIO EXCEEDS 2024 DEMAND
+Scenario           TWh in 2030     Change from 2024
+Headwinds                 669              +60.8%
+High Efficiency           792              +90.4%
+Base                      946             +127.4%
+Lift-Off                1,264             +203.8%
+Source: World Data!Q24, N24, H24, K24.
+High Efficiency is 154 TWh (16.3%) below Base. This is a scenario comparison,
+not evidence that one intervention alone would deliver that reduction.
+
+5. PROVIDER TYPES
+Hyperscale: 166 -> 378 TWh (+212).
+Colocation/service providers: 144 -> 355 TWh (+211).
+Enterprise: 106 -> 213 TWh (+107).
+These categories sum to the 530 TWh world increase.
+Source: World Data!F25:H27 (2024 F and 2030 Base H columns).
+
+DATA QUALITY AND INTERPRETATION
+Listed regions sum to 409.6 TWh against World 416 in 2024, and 934.2 against
+946 in 2030 Base. Keep the unexplained gaps (6.4 and 11.8 TWh) visible; do
+not relabel them as a known region or force regional shares to sum to 100%.
+The annex alone does not establish the cause of the gaps.
+The ETL excluded 54 cells in an unlabelled regional column, including 18 #REF!
+values. They were logged, not interpreted as observations. This is distinct
+from the regional/world reconciliation gap found during analysis.
+All figures refer to data centres overall, not AI-only demand, emissions or
+total national electricity demand. The annex does not establish grid capacity,
+generation mix, emissions impacts or the share attributable specifically to AI.
+2035 scenarios are exploratory; keep them separate from the main 2030 view.
+
+VISUAL STORY OUTLINE
+Opening: 416 -> 946 TWh, clearly labelled 2024 estimate / 2030 Base scenario.
+Demand: sparse historical points and scenario endpoints; no invented annual data.
+Geography: increase bars with a separate unallocated reconciliation difference.
+Efficiency: IT and non-IT components alongside the falling PUE ratio.
+Scenarios: compare four global 2030 endpoints against the 2024 baseline.
+Source drawer: edition, source-cell references, source hash, export timestamp,
+excluded cells and reconciliation limitations.
+
+REPRODUCIBILITY
+supabase_snapshot.json contains the 456 observations exported from Supabase.
+Run python src/analyse.py from any directory to regenerate findings.json.
+The snapshot is static; live story refresh remains a separate implementation.
+Source SHA-256:
+62a70368a227b913d8f7698c5b7947f73889c8f447acc536dd774edd712419d3

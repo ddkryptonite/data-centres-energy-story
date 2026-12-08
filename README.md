@@ -2,7 +2,7 @@
 
 An end-to-end data project exploring how data-centre electricity demand grows across regions, facility types and future scenarios. Built by **Daniel Dogbey / Data Engines**.
 
-[Interactive story](https://data-engines-energy-story.danieldogbey1000.chatgpt.site) · [Portfolio website](https://dataenginesconsult.com)
+[Interactive story](https://dataenginesconsult.com/energy-ai) · [Portfolio website](https://dataenginesconsult.com)
 
 The hosted story currently requires its owner's ChatGPT access. Repository visibility and website access are separate.
 
@@ -15,6 +15,8 @@ Manual IEA source check and workbook download
   -> Saved SQL analysis views
   -> Server-side website API
   -> Interactive React / Apache ECharts data story
+
+Refresh outcome -> authenticated webhook -> local n8n -> email alerts
 ```
 
 The website reads the SQL views at runtime. It does not use manually entered chart values or a bundled database snapshot. A reviewed source hash keeps editions separate.
@@ -37,6 +39,9 @@ These cover **all data centres**, not AI-only demand. Scenarios are possible out
 | `etl/src/etl.py` | Extract, validate, archive and stage source editions |
 | `etl/src/load_supabase.py` | Duplicate-safe upload and field-by-field remote verification |
 | `etl/src/refresh.py` | Manually triggered refresh orchestration |
+| `etl/src/webhook.py` | Durable notification outbox and authenticated local delivery |
+| `etl/src/retry_webhooks.py` | Retry queued notifications without reloading data |
+| `etl/automation/` | Docker Compose and sanitised n8n workflow template |
 | `etl/refresh_app.pyw` | Desktop workbook picker and refresh window |
 | `etl/sql/` | Database setup and ten saved analysis views |
 | `etl/tests/` | Validation and upload checks |
@@ -91,6 +96,14 @@ On Windows, after creating `etl/.venv`, double-click `etl/Refresh Energy Data.vb
 Loading an edition does **not** automatically promote it to the published story. The website's Refresh data button reruns database reads for the selected edition; it does not download a new release.
 
 The input is archived by SHA-256. Repeated loads ignore identical observation keys, existing conflicts stop the load, and successful uploads are checked against every validated observation. A network error can leave the upload outcome uncertain; rerunning safely verifies the existing records. Publish successes/failures are logged locally.
+
+## Webhook monitoring and email alerts
+
+The refresh sends a small outcome event to self-hosted n8n: an event ID, source hash, edition, outcome, record counts and review flags. Failed runs include only the exception class, not the error message or credentials. Events are persisted locally before sending; an unavailable webhook does not change a successful database outcome.
+
+The workflow authenticates requests, validates events, suppresses duplicate alerts for the last 10,000 event IDs, acknowledges receipt, then emails the owner for failures or source review. n8n stores execution history. Google Sheets logging is not connected.
+
+See [automation setup](etl/automation/README.md) for Docker, credentials, importing the template and retries. The original local deployment passed success/failure/authentication/duplicate checks, and a marked email test completed successfully. This public template has no credentials or configured recipient.
 
 ## Run the website
 

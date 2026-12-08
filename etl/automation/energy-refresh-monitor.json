@@ -1,0 +1,150 @@
+{
+  "name": "Energy ETL \u2014 Refresh Monitor",
+  "active": false,
+  "nodes": [
+    {
+      "id": "hook",
+      "name": "Energy refresh webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "energy-etl-local",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "energy-etl",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "validate",
+      "name": "Validate and classify run",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        300,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const e = $json.body;\nif (!e || e.schema_version !== 1 || !/^[a-f0-9-]{36}$/.test(e.event_id || '') || !['verified','failed'].includes(e.status) || e.event_type !== 'energy.refresh.completed') throw new Error('Invalid Energy ETL event');\nconst s = $getWorkflowStaticData('global');\ns.seen = s.seen || [];\nconst duplicate = s.seen.includes(e.event_id);\nif (!duplicate) { s.seen.push(e.event_id); s.seen = s.seen.slice(-10000); }\nreturn [{json:{accepted:true,event_id:e.event_id,duplicate,status:e.status,edition:String(e.edition || '').slice(0,120),completed_utc:e.completed_utc,source_id:e.source_id || null,remote_rows:e.remote_rows ?? null,row_count_increase:e.row_count_increase ?? null,source_warnings:e.source_warnings ?? null,error_type:e.error_type || null,is_test:e.is_test === true,alert_required:!duplicate && (e.status === 'failed' || e.review_required === true),message:duplicate ? 'Duplicate event acknowledged' : e.status === 'failed' ? 'Energy ETL failed; inspect local run history' : 'Energy ETL verified; review source warnings before updating story'}}];"
+      }
+    },
+    {
+      "id": "note",
+      "name": "Next: connect notifications",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -240
+      ],
+      "parameters": {
+        "content": "## Energy ETL monitoring\nConfigure Webhook Header Auth and SMTP credentials before publishing. Replace example email addresses.\nAuthenticated webhook \u2192 classify \u2192 acknowledge \u2192 filter \u2192 email owner.\nGoogle Sheets is not connected. Acknowledgement confirms receipt, not email delivery. Retry failed email nodes in Executions.",
+        "height": 200,
+        "width": 600
+      }
+    },
+    {
+      "id": "ack",
+      "name": "Acknowledge event",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        550,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "filter",
+      "name": "Needs email alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        0
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().filter(i => i.json.alert_required === true);"
+      }
+    },
+    {
+      "id": "email",
+      "name": "Email owner",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1050,
+        0
+      ],
+      "parameters": {
+        "fromEmail": "YOUR_EMAIL@example.com",
+        "toEmail": "YOUR_EMAIL@example.com",
+        "subject": "={{ ($json.is_test ? \"[TEST] \" : \"\") + \"Energy ETL: \" + $json.status }}",
+        "emailFormat": "text",
+        "text": "={{ $json.message + \"\\nEdition: \" + $json.edition + \"\\nRun: \" + $json.event_id + \"\\nSource warnings: \" + ($json.source_warnings ?? \"n/a\") + \"\\nRecords verified: \" + ($json.remote_rows ?? \"n/a\") + \"\\nError type: \" + ($json.error_type ?? \"none\") + \"\\n\\nReview local run history and n8n Executions for details. The story edition has not been changed.\" }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Energy refresh webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate and classify run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate and classify run": {
+      "main": [
+        [
+          {
+            "node": "Acknowledge event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Acknowledge event": {
+      "main": [
+        [
+          {
+            "node": "Needs email alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs email alert": {
+      "main": [
+        [
+          {
+            "node": "Email owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "all",
+    "saveDataErrorExecution": "all"
+  },
+  "staticData": null
+}
